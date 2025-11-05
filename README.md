@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Alarm Control UI
+
+A web interface to control an alarm system via HTTP or MQTT, built with Next.js and shadcn/ui.
+
+## Features
+
+- Control alarm via HTTP POST requests or MQTT publishing
+- Dark mode support with theme toggle
+- Responsive design
 
 ## Getting Started
 
-First, run the development server:
+### Install Dependencies
+
+```bash
+npm install
+```
+
+### Run the UI
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to access the interface.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Testing MQTT
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To test the MQTT functionality, start the local MQTT test server:
 
-## Learn More
+```bash
+npm run mqtt-test
+```
 
-To learn more about Next.js, take a look at the following resources:
+This starts an MQTT broker on port 1883 (TCP) and 8080 (WebSocket).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+In the UI, select MQTT protocol and use:
+- MQTT Host: `ws://localhost:8080`
+- MQTT Topic: `alarm/control` (or any topic)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The server will log connections and published messages to the console.
 
-## Deploy on Vercel
+## Usage
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Choose the protocol (HTTP or MQTT)
+2. Enter the required connection details
+3. Toggle the alarm on/off
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For HTTP, ensure your server accepts POST requests with JSON body `{"status": "on"/"off"}`.
+
+For MQTT, the UI publishes the same JSON to the specified topic.
