@@ -40,31 +40,46 @@ export default function Home() {
   }, [protocol, mqttHost])
 
   const handleToggleAlarm = async () => {
-    const newStatus = !isAlarmOn
-    setIsAlarmOn(newStatus)
-    setStatus(`Sending ${newStatus ? "on" : "off"} command...`)
+    const desiredStatus = isAlarmOn ? "off" : "on"
+    setStatus(`Sending ${desiredStatus} command...`)
 
     if (protocol === "http") {
       try {
-        const response = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ status: newStatus ? "on" : "off" }),
-        })
+        let requestUrl = url
+        try {
+          const parsedUrl = new URL(url)
+          parsedUrl.searchParams.set("status", desiredStatus)
+          requestUrl = parsedUrl.toString()
+        } catch (parseError) {
+          requestUrl = `${url}${url.includes("?") ? "&" : "?"}status=${desiredStatus}`
+        }
+
+        const response = await fetch(requestUrl, { method: "GET" })
         if (response.ok) {
-          setStatus(`Alarm ${newStatus ? "activated" : "deactivated"} successfully`)
+          let resolvedStatus = desiredStatus
+          try {
+            const data = await response.json()
+            if (data?.status === "on" || data?.status === "off") {
+              resolvedStatus = data.status
+            }
+          } catch {
+            // Ignore JSON parse errors if the API returns no body
+          }
+
+          setIsAlarmOn(resolvedStatus === "on")
+          setStatus(`Alarm ${resolvedStatus === "on" ? "activated" : "deactivated"} successfully`)
         } else {
-          setStatus("Failed to send command")
+          setStatus(`Failed to send command (HTTP ${response.status})`)
         }
       } catch (error) {
+        console.error(error)
         setStatus("Error sending command")
       }
     } else if (protocol === "mqtt") {
       if (mqttClient && mqttTopic) {
-        mqttClient.publish(mqttTopic, JSON.stringify({ status: newStatus ? "on" : "off" }))
-        setStatus(`Published ${newStatus ? "on" : "off"} to MQTT topic`)
+        mqttClient.publish(mqttTopic, JSON.stringify({ status: desiredStatus }))
+        setIsAlarmOn(desiredStatus === "on")
+        setStatus(`Published ${desiredStatus} to MQTT topic`)
       } else {
         setStatus("MQTT not connected or topic not set")
       }
